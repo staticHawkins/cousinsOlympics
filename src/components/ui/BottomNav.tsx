@@ -16,7 +16,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 flex border-t-2 border-[var(--gold)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex border-t-2 border-[var(--gold)]"
       style={{ backgroundColor: "var(--ink)" }}
     >
       {TABS.map((tab) => {

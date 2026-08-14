@@ -53,26 +53,26 @@ export default function EventResultsModal({ eventId }: { eventId: string }) {
       onClick={close}
     >
       <div
-        className="panel w-full max-w-md rounded-none my-6"
+        className="panel w-full max-w-md md:max-w-2xl rounded-none my-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Winner banner */}
         <div
-          className="scoreboard border-b-4 border-[var(--gold)] px-5 pt-6 pb-5 text-center results-pop"
+          className="scoreboard border-b-4 border-[var(--gold)] px-5 pt-6 pb-5 md:py-8 text-center results-pop"
           style={{ borderColor: "var(--gold)" }}
         >
           <p className="eyebrow text-[var(--gold)]">
             {event?.icon} {event?.name ?? "Event"} — Final
           </p>
-          <div className="text-5xl mt-2 mb-1">🥇</div>
+          <div className="text-5xl md:text-6xl mt-2 mb-1">🥇</div>
           <p className="eyebrow text-[var(--paper)] opacity-70">Event Winner</p>
-          <p className="display text-4xl text-[var(--gold)] leading-none mt-1">
+          <p className="display text-4xl md:text-6xl text-[var(--gold)] leading-none mt-1">
             {nameOf(winner)}
           </p>
         </div>
 
         {/* Standings */}
-        <div className="px-5 py-4">
+        <div className="px-5 md:px-8 py-4 md:py-6">
           <p className="eyebrow text-[#8a7550] mb-3">Current Standings</p>
           <div className="relative" style={{ height: summary.standings.length * ROW_H }}>
             {summary.standings.map((s) => {
@@ -148,7 +148,7 @@ export default function EventResultsModal({ eventId }: { eventId: string }) {
           </div>
         </div>
 
-        <div className="px-5 pb-5">
+        <div className="px-5 md:px-8 pb-5 md:pb-8">
           <button
             onClick={close}
             className="btn-red w-full text-center py-4 text-lg rounded-none"

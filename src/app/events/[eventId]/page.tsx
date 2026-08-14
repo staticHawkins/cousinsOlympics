@@ -8,8 +8,9 @@ import CupStack from "@/components/events/CupStack";
 import SpatulaRelay from "@/components/events/SpatulaRelay";
 import BracketView from "@/components/bracket/BracketView";
 import TargetLaunch from "@/components/events/TargetLaunch";
-import BottomNav from "@/components/ui/BottomNav";
+import AppShell from "@/components/ui/AppShell";
 import EventResultsModal from "@/components/events/EventResultsModal";
+import { EVENTS_CONFIG } from "@/lib/types";
 
 const EVENT_COMPONENTS: Record<string, React.ComponentType> = {
   "cookie-face": CookieFace,
@@ -20,19 +21,11 @@ const EVENT_COMPONENTS: Record<string, React.ComponentType> = {
   "target-launch": TargetLaunch,
 };
 
-const EVENT_NAMES: Record<string, string> = {
-  "cookie-face": "🍪 Cookie Face",
-  "cotton-ball-scoop": "🫧 Cotton Ball Scoop",
-  "cup-stack": "🏗️ Cup Stack",
-  "spatula-relay": "🍳 Spatula Relay",
-  "cup-flip-battle": "🥤 Cup Flip Battle",
-  "target-launch": "🎯 Target Launch",
-};
-
 export default function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = use(params);
   const router = useRouter();
   const Component = EVENT_COMPONENTS[eventId];
+  const config = EVENTS_CONFIG.find((e) => e.id === eventId);
 
   if (!Component) {
     return (
@@ -45,23 +38,21 @@ export default function EventPage({ params }: { params: Promise<{ eventId: strin
     );
   }
 
+  const order = config ? `Event ${config.order} of 6` : "Event";
+
   return (
-    <div className="flex flex-col min-h-dvh pb-20">
-      <div className="scoreboard py-5 px-4 flex items-center gap-3 border-b-4 border-[var(--gold)]">
-        <button
-          onClick={() => router.push("/events")}
-          className="text-[var(--paper)] text-2xl leading-none px-1"
-          aria-label="Back to events"
-        >
-          ←
-        </button>
-        <h1 className="display text-3xl text-[var(--paper)]">{EVENT_NAMES[eventId] ?? eventId}</h1>
-      </div>
-      <div className="flex-1 p-4">
-        <Component />
-      </div>
-      <BottomNav />
+    <AppShell
+      back={{ href: "/events", label: "All Events" }}
+      eyebrow={order}
+      title={
+        <>
+          {config?.icon} {config?.name ?? eventId}
+        </>
+      }
+      width={eventId === "cup-flip-battle" ? "wide" : "default"}
+    >
+      <Component />
       <EventResultsModal eventId={eventId} />
-    </div>
+    </AppShell>
   );
 }

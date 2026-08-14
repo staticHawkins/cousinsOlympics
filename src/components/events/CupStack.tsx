@@ -2,6 +2,7 @@
 
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
+import EventShell, { RankRow } from "@/components/events/EventShell";
 
 const EVENT_ID: EventId = "cup-stack";
 
@@ -42,23 +43,56 @@ export default function CupStack() {
     return s === "complete" || s === "dnf" || s === "skipped";
   });
 
+  const ranking: RankRow[] = [...activePlayers]
+    .map((p) => ({ player: p, status: getStatus(p.id), time: getTime(p.id) }))
+    .sort((a, b) => {
+      const aOut = a.status !== "complete" || a.time <= 0;
+      const bOut = b.status !== "complete" || b.time <= 0;
+      if (aOut !== bOut) return aOut ? 1 : -1;
+      return a.time - b.time;
+    })
+    .map(({ player, status, time }) => ({
+      id: player.id,
+      name: player.name,
+      value:
+        status === "dnf"
+          ? "DNF"
+          : status === "skipped"
+          ? "—"
+          : time > 0
+          ? `${time.toFixed(1)}s`
+          : "·",
+      muted: status !== "complete" || time <= 0,
+    }));
+
   return (
-    <div className="px-4 py-4">
-      <div className="flex items-center gap-3 mb-6">
-        <span className="text-4xl">🏗️</span>
-        <div>
-          <h2 className="display text-3xl text-[var(--ink)]">Cup Stack</h2>
-          <p className="text-[#8a7550] text-sm">Fastest time wins!</p>
-        </div>
-      </div>
-
-      {isComplete && (
-        <div className="panel p-4 mb-4 text-center" style={{ borderColor: "var(--green)" }}>
-          <p className="display text-2xl" style={{ color: "var(--green)" }}>✅ Event Complete!</p>
-        </div>
-      )}
-
-      <div className="space-y-3">
+    <EventShell
+      blurb="Build the pyramid, take it down — fastest time wins."
+      complete={isComplete}
+      ranking={ranking}
+      rankingLabel="Live Order · Fastest First"
+      rules={
+        <>
+          <p className="eyebrow text-[var(--red)] mb-1.5">How it runs</p>
+          <p>
+            One or two at a time. Type the stopwatch time, or nudge it with − / +. A collapse that
+            can&apos;t be recovered is a DNF.
+          </p>
+        </>
+      }
+      footer={
+        !isComplete ? (
+          <button
+            onClick={() => finalizeEvent(EVENT_ID)}
+            disabled={!allEntered}
+            className="btn-red w-full min-h-14 rounded-none text-base"
+          >
+            {allEntered ? "Finalize Event ✅" : "Enter all times first"}
+          </button>
+        ) : null
+      }
+    >
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {activePlayers.map((player) => {
           const status = getStatus(player.id);
           const time = getTime(player.id);
@@ -68,13 +102,11 @@ export default function CupStack() {
           return (
             <div
               key={player.id}
-              className={`panel p-4 ${
-                isDNF || isSkipped ? "opacity-60" : ""
-              }`}
+              className={`panel p-4 md:p-5 h-full ${isDNF || isSkipped ? "opacity-60" : ""}`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="display text-2xl text-[var(--ink)]">{player.name}</span>
-                <div className="flex gap-1">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="display text-2xl text-[var(--ink)] truncate">{player.name}</span>
+                <div className="flex gap-1 flex-shrink-0">
                   {isDNF && (
                     <span className="eyebrow text-[var(--red)] border border-[var(--red)] px-2 py-1">
                       DNF
@@ -110,7 +142,7 @@ export default function CupStack() {
                     placeholder="0.0"
                     step="0.1"
                     min="0"
-                    className="flex-1 min-h-11 border-2 border-[var(--ink)] px-3 text-center text-xl display tnum text-[var(--red)] bg-[#fffaf0] focus:outline-none"
+                    className="flex-1 min-w-0 min-h-11 border-2 border-[var(--ink)] px-3 text-center text-xl display tnum text-[var(--red)] bg-[#fffaf0] focus:outline-none"
                   />
                   <span className="eyebrow text-[#8a7550]">sec</span>
                   <button
@@ -154,16 +186,6 @@ export default function CupStack() {
           );
         })}
       </div>
-
-      {!isComplete && (
-        <button
-          onClick={() => finalizeEvent(EVENT_ID)}
-          disabled={!allEntered}
-          className="btn-red w-full min-h-14 rounded-none text-base mt-6"
-        >
-          {allEntered ? "Finalize Event ✅" : "Enter all times first"}
-        </button>
-      )}
-    </div>
+    </EventShell>
   );
 }

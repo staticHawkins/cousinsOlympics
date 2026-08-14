@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
+import EventShell from "@/components/events/EventShell";
 
 const EVENT_ID: EventId = "cookie-face";
 
@@ -10,7 +11,6 @@ export default function CookieFace() {
   const {
     players,
     heats,
-    results,
     generateEventHeats,
     setHeatWinner,
     setCookieFaceFinalPlacements,
@@ -48,30 +48,101 @@ export default function CookieFace() {
   const canFinalize =
     first && second && third && first !== second && second !== third && first !== third;
 
-  return (
-    <div className="px-4 py-4">
-      <div className="flex items-center gap-3 mb-6">
-        <span className="text-4xl">🍪</span>
-        <div>
-          <h2 className="display text-3xl text-[var(--ink)]">Cookie Face</h2>
-          <p className="text-[#8a7550] text-sm">Move cookie from forehead to mouth!</p>
-        </div>
-      </div>
+  const heatsDone = eventHeats.filter((h) => h.completed).length;
 
+  const rail = (
+    <div className="space-y-3">
+      <div>
+        <p className="eyebrow text-[var(--red)] mb-1.5">How it runs</p>
+        <p>
+          Oreo starts on the forehead, no hands. Winner of each heat moves on to the final, where
+          you rank the top three.
+        </p>
+      </div>
+      {eventHeats.length > 0 && (
+        <div className="pt-3 border-t border-dashed" style={{ borderColor: "var(--line)" }}>
+          <p className="eyebrow text-[#8a7550] mb-2">
+            Finalists ({heatsDone}/{eventHeats.length} heats done)
+          </p>
+          {winnerPlayers.length === 0 ? (
+            <p className="text-[#b6a074] text-sm">Pick a heat winner to fill this out.</p>
+          ) : (
+            <ul className="space-y-1">
+              {winnerPlayers.map((p) => (
+                <li key={p.id} className="display text-xl leading-none flex items-center gap-2">
+                  <span>🏆</span> {p.name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const finalsPanel =
+    allHeatsComplete && !finalized ? (
+      <div className="panel p-4 md:p-5" style={{ backgroundColor: "var(--paper-2)" }}>
+        <h3 className="display text-2xl text-[var(--ink)] mb-1">🏆 The Final</h3>
+        <p className="text-sm text-[#8a7550] mb-4">Rank the heat winners.</p>
+
+        {[
+          { label: "🥇 1st Place", value: first, setter: setFirst },
+          { label: "🥈 2nd Place", value: second, setter: setSecond },
+          { label: "🥉 3rd Place", value: third, setter: setThird },
+        ].map(({ label, value, setter }) => (
+          <div key={label} className="mb-3">
+            <label className="eyebrow block text-[var(--ink)] mb-1">{label}</label>
+            <select
+              value={value}
+              onChange={(e) => setter(e.target.value)}
+              className="w-full min-h-12 border-2 border-[var(--ink)] px-3 text-base bg-[#fffaf0]"
+            >
+              <option value="">— Select player —</option>
+              {winnerPlayers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+
+        <button
+          onClick={handleFinalize}
+          disabled={!canFinalize}
+          className="btn-red w-full min-h-14 rounded-none text-base mt-2"
+        >
+          Finalize Event ✅
+        </button>
+      </div>
+    ) : null;
+
+  return (
+    <EventShell
+      blurb="Move the cookie from forehead to mouth — no hands."
+      complete={finalized}
+      rules={rail}
+      footer={finalsPanel}
+    >
       {finalized && (
-        <div className="panel p-4 mb-4 text-center" style={{ borderColor: "var(--green)" }}>
-          <div className="text-3xl mb-1">✅</div>
-          <p className="display text-2xl" style={{ color: "var(--green)" }}>Event Complete!</p>
-          <p className="text-sm text-[var(--ink)] mt-1">
-            🥇 {getPlayer(first)?.name} · 🥈 {getPlayer(second)?.name} · 🥉 {getPlayer(third)?.name}
+        <div className="panel p-5 mb-5 text-center" style={{ borderColor: "var(--green)" }}>
+          <p className="eyebrow text-[#8a7550] mb-2">Podium</p>
+          <p className="display text-2xl md:text-3xl text-[var(--ink)]">
+            🥇 {getPlayer(first)?.name} · 🥈 {getPlayer(second)?.name} · 🥉{" "}
+            {getPlayer(third)?.name}
           </p>
         </div>
       )}
 
       {/* No heats yet */}
       {eventHeats.length === 0 && !finalized && (
-        <div className="text-center py-8">
-          <p className="text-[#8a7550] mb-4">No heats generated yet.</p>
+        <div className="panel p-8 md:p-12 text-center">
+          <div className="text-5xl md:text-6xl mb-3">🍪</div>
+          <p className="display text-2xl md:text-3xl mb-1">No heats yet</p>
+          <p className="text-[#8a7550] text-sm mb-6">
+            Split every active player into balanced heats of 3–4.
+          </p>
           <button
             onClick={() => generateEventHeats(EVENT_ID, 4)}
             className="btn-ink min-h-12 px-8 rounded-none text-base"
@@ -83,17 +154,17 @@ export default function CookieFace() {
 
       {/* Heats */}
       {eventHeats.length > 0 && !finalized && (
-        <div className="space-y-4 mb-6">
-          <h3 className="display text-xl text-[var(--ink)]">
-            Heats ({eventHeats.filter((h) => h.completed).length}/{eventHeats.length} done)
-          </h3>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {eventHeats.map((heat, idx) => (
-            <div key={heat.id} className="panel p-4">
+            <div key={heat.id} className="panel p-4 md:p-5 h-full">
               <div className="flex items-center justify-between mb-3">
-                <span className="eyebrow text-[var(--ink)]">Heat {idx + 1}</span>
+                <span className="display text-2xl text-[var(--ink)]">Heat {idx + 1}</span>
                 {heat.completed && (
-                  <span className="pill-complete eyebrow px-2 py-0.5" style={{ fontSize: "0.58rem", letterSpacing: "0.12em" }}>
-                    ✅ Winner: {getPlayer(heat.winnerId!)?.name}
+                  <span
+                    className="pill-complete eyebrow px-2 py-0.5"
+                    style={{ fontSize: "0.58rem", letterSpacing: "0.12em" }}
+                  >
+                    ✅ {getPlayer(heat.winnerId!)?.name}
                   </span>
                 )}
               </div>
@@ -112,12 +183,16 @@ export default function CookieFace() {
                           ? "bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]"
                           : heat.completed
                           ? "bg-[var(--paper-2)] text-[#8a7550] border-[var(--line)]"
-                          : "bg-[#fffaf0] text-[var(--ink)] border-[var(--ink)] active:translate-x-0.5 active:translate-y-0.5"
+                          : "bg-[#fffaf0] text-[var(--ink)] border-[var(--ink)] active:translate-x-0.5 active:translate-y-0.5 hover:bg-[var(--paper-2)]"
                       }`}
                     >
                       <span className="display text-xl">{player?.name}</span>
                       {heat.completed ? (
-                        isWinner ? <span className="eyebrow">🏆 Winner</span> : <span className="text-[#8a7550]">—</span>
+                        isWinner ? (
+                          <span className="eyebrow">🏆 Winner</span>
+                        ) : (
+                          <span className="text-[#8a7550]">—</span>
+                        )
                       ) : (
                         <span className="eyebrow text-[#8a7550]">Tap to pick</span>
                       )}
@@ -129,46 +204,6 @@ export default function CookieFace() {
           ))}
         </div>
       )}
-
-      {/* Finals section */}
-      {allHeatsComplete && !finalized && (
-        <div className="panel p-4" style={{ backgroundColor: "var(--paper-2)" }}>
-          <h3 className="display text-2xl text-[var(--ink)] mb-1">🏆 Finals</h3>
-          <p className="text-sm text-[#8a7550] mb-4">
-            Select final placements from heat winners:
-          </p>
-
-          {[
-            { label: "🥇 1st Place", value: first, setter: setFirst },
-            { label: "🥈 2nd Place", value: second, setter: setSecond },
-            { label: "🥉 3rd Place", value: third, setter: setThird },
-          ].map(({ label, value, setter }) => (
-            <div key={label} className="mb-3">
-              <label className="eyebrow block text-[var(--ink)] mb-1">{label}</label>
-              <select
-                value={value}
-                onChange={(e) => setter(e.target.value)}
-                className="w-full min-h-12 border-2 border-[var(--ink)] px-3 text-base bg-[#fffaf0]"
-              >
-                <option value="">— Select player —</option>
-                {winnerPlayers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-
-          <button
-            onClick={handleFinalize}
-            disabled={!canFinalize}
-            className="btn-red w-full min-h-14 rounded-none text-base mt-2"
-          >
-            Finalize Event ✅
-          </button>
-        </div>
-      )}
-    </div>
+    </EventShell>
   );
 }

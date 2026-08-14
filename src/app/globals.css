@@ -130,6 +130,26 @@ body {
   box-shadow: 5px 5px 0 rgba(27, 23, 18, 0.14);
 }
 
+/* ---------- Mouse/trackpad affordances ----------
+   The phone layout leans on :active. On pointer devices the same controls get
+   a lift on hover so a 27" scoreboard doesn't read as a flat printout. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-red:hover:not(:disabled),
+  .btn-ink:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 6px 6px 0 currentColor;
+  }
+  .btn-red:hover:not(:disabled) {
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .btn-ink:hover:not(:disabled) {
+    box-shadow: 6px 6px 0 var(--gold);
+  }
+  .btn-outline:hover:not(:disabled) {
+    background-color: var(--paper-2);
+  }
+}
+
 /* masking-tape label */
 .tape {
   display: inline-block;

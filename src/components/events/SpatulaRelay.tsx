@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
+import EventShell, { RankRow } from "@/components/events/EventShell";
 
 const EVENT_ID: EventId = "spatula-relay";
 
@@ -50,41 +51,79 @@ export default function SpatulaRelay() {
     return s === "complete" || s === "dnf" || s === "skipped";
   });
 
+  const ranking: RankRow[] = [...activePlayers]
+    .map((p) => ({ player: p, status: getStatus(p.id), time: getTime(p.id) }))
+    .sort((a, b) => {
+      const aOut = a.status !== "complete" || a.time <= 0;
+      const bOut = b.status !== "complete" || b.time <= 0;
+      if (aOut !== bOut) return aOut ? 1 : -1;
+      return a.time - b.time;
+    })
+    .map(({ player, status, time }) => ({
+      id: player.id,
+      name: player.name,
+      value:
+        status === "dnf"
+          ? "DNF"
+          : status === "skipped"
+          ? "—"
+          : time > 0
+          ? `${time.toFixed(1)}s`
+          : "·",
+      muted: status !== "complete" || time <= 0,
+    }));
+
   return (
-    <div className="px-4 py-4">
-      <div className="flex items-center gap-3 mb-4">
-        <span className="text-4xl">🍳</span>
-        <div>
-          <h2 className="display text-3xl text-[var(--ink)]">Spatula Relay</h2>
-          <p className="text-[#8a7550] text-sm">Lowest time wins!</p>
+    <EventShell
+      blurb="Balance it, lap the marker, get back — lowest time wins."
+      complete={isComplete}
+      ranking={ranking}
+      rankingLabel="Live Order · Fastest First"
+      rules={
+        <div className="space-y-3">
+          <div>
+            <p className="eyebrow text-[var(--red)] mb-1.5">How it runs</p>
+            <p>
+              Two at a time. A drop means restart the attempt — or keep the run and add the penalty
+              below.
+            </p>
+          </div>
+          <div
+            className="pt-3 border-t border-dashed flex items-center gap-3"
+            style={{ borderColor: "var(--line)" }}
+          >
+            <span className="eyebrow text-[var(--ink)]">Penalty</span>
+            <button
+              onClick={() => setPenaltySeconds((s) => Math.max(1, s - 1))}
+              className="w-9 h-9 border-2 border-[var(--ink)] bg-[#fffaf0] text-[var(--ink)] display text-xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
+            >
+              −
+            </button>
+            <span className="display tnum text-[var(--ink)] w-10 text-center text-xl">
+              {penaltySeconds}s
+            </span>
+            <button
+              onClick={() => setPenaltySeconds((s) => s + 1)}
+              className="w-9 h-9 border-2 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] display text-xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
+            >
+              +
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Penalty config */}
-      <div className="panel px-4 py-3 mb-5 flex items-center gap-3" style={{ backgroundColor: "var(--paper-2)" }}>
-        <span className="eyebrow text-[var(--ink)]">Penalty time:</span>
-        <button
-          onClick={() => setPenaltySeconds((s) => Math.max(1, s - 1))}
-          className="w-9 h-9 border-2 border-[var(--ink)] bg-[#fffaf0] text-[var(--ink)] display text-xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
-        >
-          −
-        </button>
-        <span className="display tnum text-[var(--ink)] w-10 text-center text-xl">{penaltySeconds}s</span>
-        <button
-          onClick={() => setPenaltySeconds((s) => s + 1)}
-          className="w-9 h-9 border-2 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] display text-xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
-        >
-          +
-        </button>
-      </div>
-
-      {isComplete && (
-        <div className="panel p-4 mb-4 text-center" style={{ borderColor: "var(--green)" }}>
-          <p className="display text-2xl" style={{ color: "var(--green)" }}>✅ Event Complete!</p>
-        </div>
-      )}
-
-      <div className="space-y-3">
+      }
+      footer={
+        !isComplete ? (
+          <button
+            onClick={() => finalizeEvent(EVENT_ID)}
+            disabled={!allEntered}
+            className="btn-red w-full min-h-14 rounded-none text-base"
+          >
+            {allEntered ? "Finalize Event ✅" : "Enter all times first"}
+          </button>
+        ) : null
+      }
+    >
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {activePlayers.map((player) => {
           const status = getStatus(player.id);
           const time = getTime(player.id);
@@ -94,13 +133,11 @@ export default function SpatulaRelay() {
           return (
             <div
               key={player.id}
-              className={`panel p-4 ${
-                isDNF || isSkipped ? "opacity-60" : ""
-              }`}
+              className={`panel p-4 md:p-5 h-full ${isDNF || isSkipped ? "opacity-60" : ""}`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="display text-2xl text-[var(--ink)]">{player.name}</span>
-                <div className="flex gap-1">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="display text-2xl text-[var(--ink)] truncate">{player.name}</span>
+                <div className="flex gap-1 flex-shrink-0">
                   {isDNF && (
                     <span className="eyebrow text-[var(--red)] border border-[var(--red)] px-2 py-1">
                       DNF
@@ -137,7 +174,7 @@ export default function SpatulaRelay() {
                       placeholder="0.0"
                       step="0.1"
                       min="0"
-                      className="flex-1 min-h-11 border-2 border-[var(--ink)] px-3 text-center text-xl display tnum text-[var(--red)] bg-[#fffaf0] focus:outline-none"
+                      className="flex-1 min-w-0 min-h-11 border-2 border-[var(--ink)] px-3 text-center text-xl display tnum text-[var(--red)] bg-[#fffaf0] focus:outline-none"
                     />
                     <span className="eyebrow text-[#8a7550]">sec</span>
                     <button
@@ -190,16 +227,6 @@ export default function SpatulaRelay() {
           );
         })}
       </div>
-
-      {!isComplete && (
-        <button
-          onClick={() => finalizeEvent(EVENT_ID)}
-          disabled={!allEntered}
-          className="btn-red w-full min-h-14 rounded-none text-base mt-6"
-        >
-          {allEntered ? "Finalize Event ✅" : "Enter all times first"}
-        </button>
-      )}
-    </div>
+    </EventShell>
   );
 }
