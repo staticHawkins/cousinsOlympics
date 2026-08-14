@@ -1,15 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EVENTS_CONFIG } from "@/lib/types";
 import BottomNav from "@/components/ui/BottomNav";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import Link from "next/link";
 
 export default function HomePage() {
   const router = useRouter();
-  const { phase, players, events } = useOlympicsStore();
+  const { phase, players, events, resetOlympics } = useOlympicsStore();
+  const [showReset, setShowReset] = useState(false);
+
+  function handleReset() {
+    resetOlympics();
+    setShowReset(false);
+    router.replace("/setup");
+  }
 
   useEffect(() => {
     if (phase === "setup") {
@@ -29,7 +37,13 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-dvh pb-24">
       {/* ---------- Scoreboard hero ---------- */}
-      <header className="scoreboard px-5 pt-8 pb-7 border-b-4 border-[var(--gold)]">
+      <header className="scoreboard relative px-5 pt-8 pb-7 border-b-4 border-[var(--gold)]">
+        <button
+          onClick={() => setShowReset(true)}
+          className="absolute top-4 right-4 eyebrow text-[var(--gold)] border border-[var(--gold)] px-2.5 py-1 leading-none active:translate-y-px"
+        >
+          ↺ Reset
+        </button>
         <p className="eyebrow text-[var(--gold)]">Backyard Summer Games</p>
         <h1 className="display text-[15vw] leading-[0.82] mt-1 text-[var(--paper)] sm:text-6xl">
           Cousins
@@ -144,6 +158,15 @@ export default function HomePage() {
       </main>
 
       <BottomNav />
+
+      <ConfirmModal
+        isOpen={showReset}
+        title="Reset Everything?"
+        message="This wipes all players, scores, and events and starts the games over from the very beginning. This can't be undone."
+        confirmLabel="Reset Games"
+        onConfirm={handleReset}
+        onCancel={() => setShowReset(false)}
+      />
     </div>
   );
 }

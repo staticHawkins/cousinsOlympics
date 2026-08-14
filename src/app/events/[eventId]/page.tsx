@@ -9,7 +9,7 @@ import SpatulaRelay from "@/components/events/SpatulaRelay";
 import BracketView from "@/components/bracket/BracketView";
 import TargetLaunch from "@/components/events/TargetLaunch";
 import BottomNav from "@/components/ui/BottomNav";
-import { EventId } from "@/lib/types";
+import EventResultsModal from "@/components/events/EventResultsModal";
 
 const EVENT_COMPONENTS: Record<string, React.ComponentType> = {
   "cookie-face": CookieFace,
@@ -61,6 +61,7 @@ export default function EventPage({ params }: { params: Promise<{ eventId: strin
         <Component />
       </div>
       <BottomNav />
+      <EventResultsModal eventId={eventId} />
     </div>
   );
 }

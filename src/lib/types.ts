@@ -5,6 +5,22 @@ export type Player = {
   totalPoints: number;
 };
 
+export type EventStanding = {
+  playerId: string;
+  totalPoints: number;
+  eventPoints: number;
+  oldRank: number;
+  newRank: number;
+  delta: number; // oldRank - newRank; positive = moved up
+};
+
+export type EventSummary = {
+  ts: number;
+  eventId: string;
+  winnerId?: string;
+  standings: EventStanding[]; // sorted by newRank
+};
+
 export type EventStatus = "pending" | "in_progress" | "complete";
 export type ResultStatus = "pending" | "complete" | "dnf" | "skipped";
 

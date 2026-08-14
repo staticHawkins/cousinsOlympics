@@ -1,5 +1,6 @@
 import BracketView from "@/components/bracket/BracketView";
 import BottomNav from "@/components/ui/BottomNav";
+import EventResultsModal from "@/components/events/EventResultsModal";
 
 export default function BracketPage() {
   return (
@@ -14,6 +15,7 @@ export default function BracketPage() {
         <BracketView />
       </div>
       <BottomNav />
+      <EventResultsModal eventId="cup-flip-battle" />
     </div>
   );
 }

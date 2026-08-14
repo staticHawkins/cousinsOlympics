@@ -70,10 +70,6 @@ body {
 .scoreboard {
   background-color: var(--ink);
   color: var(--paper);
-  background-image:
-    linear-gradient(var(--line-ink) 1px, transparent 1px);
-  background-size: 100% 44px;
-  background-position: 0 12px;
 }
 
 /* ---------- Buttons ---------- */
@@ -161,6 +157,21 @@ body {
 .pill-pending {
   background-color: var(--paper-3);
   color: #6f5f3d;
+}
+
+/* ---------- Event results banner ---------- */
+.results-pop {
+  animation: results-pop 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes results-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

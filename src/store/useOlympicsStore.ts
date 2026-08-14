@@ -14,6 +14,7 @@ import {
   EventId,
   FINAL_TASKS,
   placementPoints,
+  EventSummary,
 } from "@/lib/types";
 import { generateHeats, generatePairs, BracketMatch, generateBracket, propagateWinner } from "@/lib/heatGen";
 
@@ -28,6 +29,7 @@ interface OlympicsStore {
   finalProgress: FinalProgress[];
   championId?: string;
   currentEventId?: EventId;
+  lastEventSummary?: EventSummary;
 
   // Setup actions
   togglePlayer: (id: string) => void;
@@ -78,6 +80,7 @@ interface OlympicsStore {
   getTop3: () => Player[];
   resetOlympics: () => void;
   recalcAllPoints: () => void;
+  dismissEventSummary: () => void;
 }
 
 const initialState = {
@@ -90,6 +93,7 @@ const initialState = {
   finalProgress: [] as FinalProgress[],
   championId: undefined,
   currentEventId: undefined,
+  lastEventSummary: undefined,
 };
 
 export const useOlympicsStore = create<OlympicsStore>()(
@@ -141,7 +145,7 @@ export const useOlympicsStore = create<OlympicsStore>()(
         })),
 
       finalizeEvent: (id) => {
-        const s = get();
+        const prevPlayers = get().players;
         // Auto-calc placements for simple ranked events
         if (id !== "cookie-face" && id !== "cup-flip-battle") {
           const lowerIsBetter = id === "cup-stack" || id === "spatula-relay";
@@ -153,6 +157,7 @@ export const useOlympicsStore = create<OlympicsStore>()(
           ),
         }));
         get().recalcAllPoints();
+        set({ lastEventSummary: buildEventSummary(id, prevPlayers, get()) });
       },
 
       reopenEvent: (id) =>
@@ -347,6 +352,7 @@ export const useOlympicsStore = create<OlympicsStore>()(
 
       recordFlipWin: (matchId, winnerId) => {
         const s = get();
+        const prevPlayers = s.players;
         const match = s.bracketMatches.find((m) => m.id === matchId);
         if (!match || match.completed) return;
 
@@ -381,8 +387,22 @@ export const useOlympicsStore = create<OlympicsStore>()(
           updatedResults = calcBracketPlacements(updatedMatches, s.results);
         }
 
-        set({ bracketMatches: updatedMatches, results: updatedResults });
-        if (matchWon && finalMatch?.completed) get().recalcAllPoints();
+        const tournamentDone = matchWon && !!finalMatch?.completed && !!finalMatch.winnerId;
+        set({
+          bracketMatches: updatedMatches,
+          results: updatedResults,
+          events: tournamentDone
+            ? s.events.map((e) =>
+                e.id === "cup-flip-battle" ? { ...e, status: "complete" } : e
+              )
+            : s.events,
+        });
+        if (tournamentDone) {
+          get().recalcAllPoints();
+          set({
+            lastEventSummary: buildEventSummary("cup-flip-battle", prevPlayers, get()),
+          });
+        }
       },
 
       undoFlip: (matchId) => {
@@ -459,6 +479,8 @@ export const useOlympicsStore = create<OlympicsStore>()(
         set({ players: updatedPlayers });
       },
 
+      dismissEventSummary: () => set({ lastEventSummary: undefined }),
+
       resetOlympics: () =>
         set({
           ...initialState,
@@ -474,6 +496,67 @@ export const useOlympicsStore = create<OlympicsStore>()(
     }
   )
 );
+
+// Build a rank map (playerId -> 1-based rank) for active players by total points.
+// Deterministic tie-break by id so old/new rankings stay comparable.
+function rankMap(players: Player[]): Record<string, number> {
+  const ordered = players
+    .filter((p) => p.active)
+    .sort((a, b) => b.totalPoints - a.totalPoints || a.id.localeCompare(b.id));
+  const map: Record<string, number> = {};
+  ordered.forEach((p, i) => {
+    map[p.id] = i + 1;
+  });
+  return map;
+}
+
+// Snapshot who won the event and how the standings shifted, for the results screen.
+function buildEventSummary(
+  eventId: string,
+  prevPlayers: Player[],
+  state: OlympicsStore
+): EventSummary {
+  const oldRanks = rankMap(prevPlayers);
+  const newRanks = rankMap(state.players);
+  const activePlayers = state.players.filter((p) => p.active);
+
+  const eventPointsFor = (playerId: string) =>
+    state.results
+      .filter((r) => r.eventId === eventId && r.playerId === playerId)
+      .reduce((sum, r) => sum + (r.points || 0), 0);
+
+  // Winner = 1st-place finisher for this event, else top event scorer.
+  let winnerId = state.results.find(
+    (r) => r.eventId === eventId && r.placement === 1
+  )?.playerId;
+  if (!winnerId) {
+    let best = -1;
+    activePlayers.forEach((p) => {
+      const ep = eventPointsFor(p.id);
+      if (ep > best) {
+        best = ep;
+        winnerId = ep > 0 ? p.id : winnerId;
+      }
+    });
+  }
+
+  const standings = activePlayers
+    .map((p) => {
+      const oldRank = oldRanks[p.id] ?? newRanks[p.id];
+      const newRank = newRanks[p.id];
+      return {
+        playerId: p.id,
+        totalPoints: p.totalPoints,
+        eventPoints: eventPointsFor(p.id),
+        oldRank,
+        newRank,
+        delta: oldRank - newRank,
+      };
+    })
+    .sort((a, b) => a.newRank - b.newRank);
+
+  return { ts: Date.now(), eventId, winnerId, standings };
+}
 
 // Helper to calculate bracket placements
 function calcBracketPlacements(
