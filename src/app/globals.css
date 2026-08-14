@@ -1,26 +1,171 @@
 @import "tailwindcss";
 
+/* ============================================================
+   COUSINS OLYMPICS — "Backyard Summer Games Scoreboard"
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #1b1712;
+  --ink-2: #2a231c;
+  --paper: #f6ecd9;
+  --paper-2: #efe0c2;
+  --paper-3: #e7d3aa;
+  --red: #e23320;
+  --red-deep: #b8261a;
+  --gold: #f4b21b;
+  --gold-deep: #d8930a;
+  --blue: #12506b;
+  --green: #2f7d3a;
+  --line: #d8c298;
+  --line-ink: rgba(246, 236, 217, 0.16);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-anton);
+  --font-body: var(--font-archivo);
+  --color-ink: #1b1712;
+  --color-paper: #f6ecd9;
+  --color-red: #e23320;
+  --color-gold: #f4b21b;
+  --color-blue: #12506b;
+  --color-green: #2f7d3a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--paper);
+  /* faint printed-poster dot texture */
+  background-image: radial-gradient(var(--line) 0.5px, transparent 0.5px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Display type ---------- */
+.display {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 0.68rem;
+}
+
+/* tabular numerals for any scoreboard figure */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ---------- Scoreboard panel (dark ink) ---------- */
+.scoreboard {
+  background-color: var(--ink);
+  color: var(--paper);
+  background-image:
+    linear-gradient(var(--line-ink) 1px, transparent 1px);
+  background-size: 100% 44px;
+  background-position: 0 12px;
+}
+
+/* ---------- Buttons ---------- */
+.btn-red {
+  background-color: var(--red);
+  color: #fff;
+  font-family: var(--font-display), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.btn-red:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.btn-red:disabled {
+  background-color: var(--paper-3);
+  color: #9c8a63;
+  box-shadow: 4px 4px 0 var(--line);
+  border-color: var(--line);
+}
+
+.btn-ink {
+  background-color: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--gold);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.btn-ink:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--gold);
+}
+
+.btn-outline {
+  background-color: transparent;
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 2px solid var(--ink);
+  transition: background-color 0.1s ease;
+}
+.btn-outline:active {
+  background-color: var(--paper-2);
+}
+
+/* ---------- Cards / panels on cream ---------- */
+.panel {
+  background-color: #fffaf0;
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 rgba(27, 23, 18, 0.14);
+}
+
+/* masking-tape label */
+.tape {
+  display: inline-block;
+  background-color: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.62rem;
+  padding: 0.18rem 0.7rem;
+  border: 1px solid rgba(27, 23, 18, 0.35);
+  box-shadow: 2px 2px 0 rgba(27, 23, 18, 0.2);
+}
+
+/* status pills */
+.pill-complete {
+  background-color: var(--green);
+  color: #fff;
+}
+.pill-active {
+  background-color: var(--gold);
+  color: var(--ink);
+}
+.pill-pending {
+  background-color: var(--paper-3);
+  color: #6f5f3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
