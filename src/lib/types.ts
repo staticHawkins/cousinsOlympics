@@ -63,6 +63,8 @@ export type FinalTask = {
   id: string;
   name: string;
   icon: string;
+  /** What clearing the task takes. Shown to the room; nothing enforces it. */
+  detail?: string;
 };
 
 export type FinalProgress = {
@@ -78,7 +80,7 @@ export type OlympicsPhase =
 
 export const FINAL_TASKS: FinalTask[] = [
   { id: "cup-flip", name: "Cup Flip", icon: "🥤" },
-  { id: "cotton-ball", name: "Cotton Ball Task", icon: "🫧" },
+  { id: "cotton-ball", name: "Cotton Ball Task", icon: "🫧", detail: "5 cotton balls" },
   { id: "cookie-face", name: "Cookie Face", icon: "🍪" },
   { id: "cup-stack", name: "Cup Stack", icon: "🏗️" },
   { id: "final-cup-flip", name: "Final Cup Flip", icon: "🏆" },

@@ -57,6 +57,7 @@ export default function ChampionshipFinal() {
           {FINAL_TASKS.map((t, i) => (
             <span key={t.id} className="tape">
               {i + 1}. {t.icon} {t.name}
+              {t.detail && ` — ${t.detail}`}
             </span>
           ))}
         </div>
@@ -225,6 +226,17 @@ export default function ChampionshipFinal() {
                               {ti + 1}. {task.name}
                             </span>
                           </div>
+                          {task.detail && (
+                            <div
+                              className="tnum leading-tight"
+                              style={{
+                                color: taskDone ? "rgba(255,255,255,0.85)" : "#8a7550",
+                                fontSize: "0.6rem",
+                              }}
+                            >
+                              {task.detail}
+                            </div>
+                          )}
                           {taskDone && ts && (
                             <div
                               className="tnum"
