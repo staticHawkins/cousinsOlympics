@@ -56,8 +56,6 @@ export type BracketMatch = {
   playerBId?: string;
   winnerId?: string;
   completed: boolean;
-  position: number;
-  history: Array<{ winnerId: string; newPosition: number }>;
 };
 
 export function generateBracket(playerIds: string[]): BracketMatch[] {
@@ -69,13 +67,18 @@ export function generateBracket(playerIds: string[]): BracketMatch[] {
   while (size < n) size *= 2;
 
   const byes = size - n;
+  const numMatches = size / 2;
 
   // Shuffle players
   const shuffled = [...playerIds].sort(() => Math.random() - 0.5);
 
-  // Seed: byes get null
-  const seeds: (string | null)[] = [...shuffled];
-  for (let i = 0; i < byes; i++) seeds.push(null);
+  // Spread the byes across round 1 so every match has at least one real player.
+  // byes <= numMatches always holds, so each bye gets its own match.
+  const byeSlots = new Set<number>();
+  if (byes > 0) {
+    const stride = numMatches / byes;
+    for (let i = 0; i < byes; i++) byeSlots.add(Math.floor(i * stride));
+  }
 
   const matches: BracketMatch[] = [];
   let matchId = 0;
@@ -84,20 +87,19 @@ export function generateBracket(playerIds: string[]): BracketMatch[] {
 
   // Round 1 matches
   const round1: BracketMatch[] = [];
-  for (let i = 0; i < size / 2; i++) {
-    const a = seeds[i * 2];
-    const b = seeds[i * 2 + 1];
-    const isBye = b === null;
+  let cursor = 0;
+  for (let i = 0; i < numMatches; i++) {
+    const isBye = byeSlots.has(i);
+    const a = shuffled[cursor++];
+    const b = isBye ? undefined : shuffled[cursor++];
     const match: BracketMatch = {
       id: `m${++matchId}`,
       round: 1,
       slot: i,
-      playerAId: a ?? undefined,
-      playerBId: b ?? undefined,
-      winnerId: isBye ? (a ?? undefined) : undefined,
+      playerAId: a,
+      playerBId: b,
+      winnerId: isBye ? a : undefined,
       completed: isBye,
-      position: 0,
-      history: [],
     };
     matches.push(match);
     round1.push(match);
@@ -116,8 +118,6 @@ export function generateBracket(playerIds: string[]): BracketMatch[] {
         playerBId: undefined,
         winnerId: undefined,
         completed: false,
-        position: 0,
-        history: [],
       };
       matches.push(match);
       newRound.push(match);
@@ -125,7 +125,16 @@ export function generateBracket(playerIds: string[]): BracketMatch[] {
     prevRound = newRound;
   }
 
-  return matches;
+  // Advance bye winners into round 2 immediately — they never play a match,
+  // so nothing else will ever propagate them.
+  let seeded = matches;
+  for (const m of round1) {
+    if (m.completed && m.winnerId) {
+      seeded = propagateWinner(seeded, m);
+    }
+  }
+
+  return seeded;
 }
 
 /**
@@ -135,7 +144,7 @@ export function propagateWinner(
   matches: BracketMatch[],
   completedMatch: BracketMatch
 ): BracketMatch[] {
-  const result = matches.map((m) => ({ ...m, history: [...m.history] }));
+  const result = matches.map((m) => ({ ...m }));
   const winner = completedMatch.winnerId;
   if (!winner) return result;
 
@@ -152,10 +161,6 @@ export function propagateWinner(
       nextMatch.playerAId = winner;
     } else {
       nextMatch.playerBId = winner;
-    }
-    // Auto-advance if opponent is bye
-    if (nextMatch.playerAId && !nextMatch.playerBId) {
-      // wait for both
     }
   }
 

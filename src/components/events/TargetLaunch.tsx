@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
 import EventShell, { RankRow } from "@/components/events/EventShell";
@@ -15,30 +14,24 @@ const CUP_VALUES = [
 ];
 
 export default function TargetLaunch() {
-  const { players, results, events, setResult, skipPlayer, finalizeEvent } = useOlympicsStore();
-
-  // Local attempt state: playerId -> attempt scores (array of 5)
-  const [attempts, setAttempts] = useState<Record<string, number[]>>({});
+  const { players, results, events, setResult, setAttempt, skipPlayer, finalizeEvent } =
+    useOlympicsStore();
 
   const event = events.find((e) => e.id === EVENT_ID);
   const isComplete = event?.status === "complete";
   const activePlayers = players.filter((p) => p.active);
 
   function getPlayerAttempts(playerId: string): number[] {
-    return attempts[playerId] ?? Array(ATTEMPTS).fill(-1); // -1 = not yet scored
+    // -1 = not yet scored
+    const stored = results.find(
+      (r) => r.eventId === EVENT_ID && r.playerId === playerId
+    )?.attempts;
+    return stored && stored.length === ATTEMPTS ? stored : Array(ATTEMPTS).fill(-1);
   }
 
   function handleSetAttempt(playerId: string, attemptIdx: number, value: number) {
     if (isComplete) return;
-    const current = getPlayerAttempts(playerId);
-    const updated = [...current];
-    updated[attemptIdx] = value;
-    const newAttempts = { ...attempts, [playerId]: updated };
-    setAttempts(newAttempts);
-
-    // Calculate total and sync to store
-    const total = updated.reduce((sum, v) => sum + (v >= 0 ? v : 0), 0);
-    setResult(EVENT_ID, playerId, total);
+    setAttempt(EVENT_ID, playerId, attemptIdx, value, ATTEMPTS);
   }
 
   function getTotal(playerId: string): number {

@@ -15,6 +15,7 @@ export default function CottonBallScoop() {
     events,
     generateEventHeats,
     setResult,
+    adjustResult,
     markDNF,
     skipPlayer,
     finalizeEvent,
@@ -44,9 +45,7 @@ export default function CottonBallScoop() {
   }
 
   function handleIncrement(playerId: string, delta: number) {
-    const current = getScore(playerId);
-    const next = Math.max(0, Math.min(50, current + delta));
-    setResult(EVENT_ID, playerId, next);
+    adjustResult(EVENT_ID, playerId, delta, 0, 50);
   }
 
   const allEntered = activePlayers.every((p) => {

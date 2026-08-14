@@ -50,6 +50,20 @@ interface OlympicsStore {
 
   // Result management
   setResult: (eventId: EventId, playerId: string, result: number) => void;
+  adjustResult: (
+    eventId: EventId,
+    playerId: string,
+    delta: number,
+    min?: number,
+    max?: number
+  ) => void;
+  setAttempt: (
+    eventId: EventId,
+    playerId: string,
+    attemptIdx: number,
+    value: number,
+    attemptCount: number
+  ) => void;
   setResultStatus: (eventId: EventId, playerId: string, status: EventResult["status"]) => void;
   skipPlayer: (eventId: EventId, playerId: string) => void;
   markDNF: (eventId: EventId, playerId: string) => void;
@@ -57,19 +71,22 @@ interface OlympicsStore {
   setCookieFaceFinalPlacements: (
     eventId: EventId,
     firstId: string,
-    secondId: string,
-    thirdId: string
+    // Small rosters produce fewer than three heat winners, so 2nd/3rd may
+    // legitimately not exist.
+    secondId?: string,
+    thirdId?: string
   ) => void;
 
   // Cup Flip Battle
   initBracket: () => void;
   shuffleBracket: () => void;
-  recordFlipWin: (matchId: string, winnerId: string) => void;
-  undoFlip: (matchId: string) => void;
+  setMatchWinner: (matchId: string, winnerId: string) => void;
+  clearMatchWinner: (matchId: string) => void;
 
   // Championship Final
   initFinal: () => void;
   completeTask: (playerId: string, taskId: string) => void;
+  uncompleteTask: (playerId: string, taskId: string) => void;
   declareChampion: (playerId: string) => void;
 
   // Utility
@@ -222,6 +239,36 @@ export const useOlympicsStore = create<OlympicsStore>()(
             return {
               results: s.results.map((r) =>
                 r.eventId === eventId && r.playerId === playerId
+                  ? // Setting an absolute score invalidates any per-attempt
+                    // breakdown that produced the old one.
+                    { ...r, result, attempts: undefined, status: "complete" as const }
+                  : r
+              ),
+            };
+          }
+          return {
+            results: [
+              ...s.results,
+              { eventId, playerId, result, points: 0, status: "complete" as const },
+            ],
+          };
+        }),
+
+      // Read-modify-write inside set() so rapid taps can't race on a stale
+      // render-closure value and silently drop increments.
+      adjustResult: (eventId, playerId, delta, min = 0, max = Infinity) =>
+        set((s) => {
+          const existing = s.results.find(
+            (r) => r.eventId === eventId && r.playerId === playerId
+          );
+          const current = existing?.result ?? 0;
+          // Round to 0.1 so repeated float deltas (0.1s nudges) don't drift.
+          const raw = Math.round((current + delta) * 10) / 10;
+          const result = Math.max(min, Math.min(max, raw));
+          if (existing) {
+            return {
+              results: s.results.map((r) =>
+                r.eventId === eventId && r.playerId === playerId
                   ? { ...r, result, status: "complete" as const }
                   : r
               ),
@@ -231,6 +278,45 @@ export const useOlympicsStore = create<OlympicsStore>()(
             results: [
               ...s.results,
               { eventId, playerId, result, points: 0, status: "complete" as const },
+            ],
+          };
+        }),
+
+      // Attempts live in the store so they survive a reload — keeping them in
+      // component state let the persisted total and the on-screen grid drift
+      // apart, and the next tap would recompute the total from an empty grid.
+      setAttempt: (eventId, playerId, attemptIdx, value, attemptCount) =>
+        set((s) => {
+          const existing = s.results.find(
+            (r) => r.eventId === eventId && r.playerId === playerId
+          );
+          const base =
+            existing?.attempts && existing.attempts.length === attemptCount
+              ? existing.attempts
+              : Array<number>(attemptCount).fill(-1);
+          const attempts = [...base];
+          attempts[attemptIdx] = value;
+          const result = attempts.reduce((sum, v) => sum + (v >= 0 ? v : 0), 0);
+          if (existing) {
+            return {
+              results: s.results.map((r) =>
+                r.eventId === eventId && r.playerId === playerId
+                  ? { ...r, attempts, result, status: "complete" as const }
+                  : r
+              ),
+            };
+          }
+          return {
+            results: [
+              ...s.results,
+              {
+                eventId,
+                playerId,
+                attempts,
+                result,
+                points: 0,
+                status: "complete" as const,
+              },
             ],
           };
         }),
@@ -295,7 +381,7 @@ export const useOlympicsStore = create<OlympicsStore>()(
 
       setCookieFaceFinalPlacements: (eventId, firstId, secondId, thirdId) => {
         const s = get();
-        const finalistIds = [firstId, secondId, thirdId];
+        const finalistIds = [firstId, secondId, thirdId].filter(Boolean);
         const updatedResults = s.results.map((r) => {
           if (r.eventId !== eventId) return r;
           if (r.status === "skipped" || r.status === "dnf") return { ...r, points: 0 };
@@ -350,32 +436,22 @@ export const useOlympicsStore = create<OlympicsStore>()(
         set({ bracketMatches: matches });
       },
 
-      recordFlipWin: (matchId, winnerId) => {
+      // One tap decides the match — whoever is picked wins it outright and
+      // moves on.
+      setMatchWinner: (matchId, winnerId) => {
         const s = get();
         const prevPlayers = s.players;
         const match = s.bracketMatches.find((m) => m.id === matchId);
         if (!match || match.completed) return;
-
-        const newPosition = match.position + (winnerId === match.playerAId ? -1 : 1);
-        const matchWon = newPosition <= -4 || newPosition >= 4;
-        const actualWinner = newPosition <= -4 ? match.playerAId : newPosition >= 4 ? match.playerBId : undefined;
+        if (winnerId !== match.playerAId && winnerId !== match.playerBId) return;
 
         let updatedMatches = s.bracketMatches.map((m) =>
-          m.id === matchId
-            ? {
-                ...m,
-                position: newPosition,
-                history: [...m.history, { winnerId, newPosition }],
-                winnerId: matchWon ? actualWinner : undefined,
-                completed: matchWon,
-              }
-            : m
+          m.id === matchId ? { ...m, winnerId, completed: true } : m
         );
-
-        if (matchWon && actualWinner) {
-          const completed = updatedMatches.find((m) => m.id === matchId)!;
-          updatedMatches = propagateWinner(updatedMatches, completed);
-        }
+        updatedMatches = propagateWinner(
+          updatedMatches,
+          updatedMatches.find((m) => m.id === matchId)!
+        );
 
         // Calc bracket scores when tournament ends
         const finalMatch = updatedMatches.find(
@@ -383,11 +459,11 @@ export const useOlympicsStore = create<OlympicsStore>()(
         );
 
         let updatedResults = s.results;
-        if (matchWon && finalMatch?.completed && finalMatch.winnerId) {
+        if (finalMatch?.completed && finalMatch.winnerId) {
           updatedResults = calcBracketPlacements(updatedMatches, s.results);
         }
 
-        const tournamentDone = matchWon && !!finalMatch?.completed && !!finalMatch.winnerId;
+        const tournamentDone = !!finalMatch?.completed && !!finalMatch.winnerId;
         set({
           bracketMatches: updatedMatches,
           results: updatedResults,
@@ -405,21 +481,66 @@ export const useOlympicsStore = create<OlympicsStore>()(
         }
       },
 
-      undoFlip: (matchId) => {
+      clearMatchWinner: (matchId) => {
         const s = get();
-        const match = s.bracketMatches.find((m) => m.id === matchId);
-        if (!match || match.history.length === 0) return;
+        const start = s.bracketMatches.find((m) => m.id === matchId);
+        if (!start || !start.completed) return;
+        // A bye was never played — clearing it would strand that player with
+        // no match to win.
+        if (!start.playerAId || !start.playerBId) return;
 
-        const newHistory = match.history.slice(0, -1);
-        const newPosition = newHistory.length > 0 ? newHistory[newHistory.length - 1].newPosition : 0;
+        const matches = s.bracketMatches.map((m) => ({ ...m }));
+        const target = matches.find((m) => m.id === matchId)!;
+
+        // Pull the advanced player back out of every later round they were
+        // already slotted into, undoing those matches as we go.
+        let cur = target;
+        let advanced = target.winnerId;
+        while (advanced) {
+          const next = matches.find(
+            (m) => m.round === cur.round + 1 && m.slot === Math.floor(cur.slot / 2)
+          );
+          if (!next) break;
+          if (cur.slot % 2 === 0) {
+            if (next.playerAId !== advanced) break;
+            next.playerAId = undefined;
+          } else {
+            if (next.playerBId !== advanced) break;
+            next.playerBId = undefined;
+          }
+          if (!next.completed) break;
+          const nextAdvanced = next.winnerId;
+          next.winnerId = undefined;
+          next.completed = false;
+          cur = next;
+          advanced = nextAdvanced;
+        }
+
+        target.winnerId = undefined;
+        target.completed = false;
+
+        // The tournament is no longer finished, so its placings come back off.
+        const wasComplete =
+          s.events.find((e) => e.id === "cup-flip-battle")?.status === "complete";
+        const results = wasComplete
+          ? s.results.map((r) =>
+              r.eventId === "cup-flip-battle"
+                ? { ...r, points: 0, placement: undefined, status: "pending" as const }
+                : r
+            )
+          : s.results;
 
         set({
-          bracketMatches: s.bracketMatches.map((m) =>
-            m.id === matchId
-              ? { ...m, history: newHistory, position: newPosition, winnerId: undefined, completed: false }
-              : m
-          ),
+          bracketMatches: matches,
+          results,
+          events: wasComplete
+            ? s.events.map((e) =>
+                e.id === "cup-flip-battle" ? { ...e, status: "in_progress" as const } : e
+              )
+            : s.events,
+          lastEventSummary: wasComplete ? undefined : s.lastEventSummary,
         });
+        if (wasComplete) get().recalcAllPoints();
       },
 
       // ——— Championship Final ———
@@ -443,6 +564,17 @@ export const useOlympicsStore = create<OlympicsStore>()(
                     [taskId]: { completed: true, timestamp: Date.now() },
                   },
                 }
+              : fp
+          ),
+        })),
+
+      // Mis-taps happen mid-game; clearing one task is the only way back
+      // short of resetting the whole gauntlet.
+      uncompleteTask: (playerId, taskId) =>
+        set((s) => ({
+          finalProgress: s.finalProgress.map((fp) =>
+            fp.playerId === playerId
+              ? { ...fp, tasks: { ...fp.tasks, [taskId]: { completed: false } } }
               : fp
           ),
         })),

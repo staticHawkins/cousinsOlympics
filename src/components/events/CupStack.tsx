@@ -8,7 +8,7 @@ import TimerEntry from "@/components/events/TimerEntry";
 const EVENT_ID: EventId = "cup-stack";
 
 export default function CupStack() {
-  const { players, results, events, setResult, markDNF, skipPlayer, finalizeEvent } =
+  const { players, results, events, setResult, adjustResult, markDNF, skipPlayer, finalizeEvent } =
     useOlympicsStore();
 
   const event = events.find((e) => e.id === EVENT_ID);
@@ -120,6 +120,7 @@ export default function CupStack() {
                   seconds={time}
                   disabled={isComplete}
                   onChange={(s) => setResult(EVENT_ID, player.id, s)}
+                  onAdjust={(d) => adjustResult(EVENT_ID, player.id, d)}
                 />
               )}
 

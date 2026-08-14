@@ -66,8 +66,11 @@ export default function BracketView() {
   function MatchCard({ match }: { match: (typeof bracketMatches)[number] }) {
     const playerA = getPlayer(match.playerAId);
     const playerB = getPlayer(match.playerBId);
-    const isBye = !match.playerAId || !match.playerBId;
-    const live = !match.completed && !isBye;
+    // A real bye: already-decided match with an empty side. An undecided match
+    // with an empty side is just waiting on the feeding round (TBD).
+    const isBye = match.completed && (!match.playerAId || !match.playerBId);
+    const ready = Boolean(match.playerAId && match.playerBId);
+    const live = !match.completed && ready;
 
     function side(name: string | undefined, isWinner: boolean) {
       return (
@@ -107,28 +110,11 @@ export default function BracketView() {
             className="display text-xl w-5 text-center flex-shrink-0"
             style={{ color: live ? "var(--red)" : "var(--green)" }}
           >
-            {match.completed ? "✓" : isBye ? "—" : "▸"}
+            {/* Only a playable match gets the ▸ affordance; one still waiting
+                on a feeding round shows a neutral dot. */}
+            {match.completed ? "✓" : live ? "▸" : "·"}
           </span>
         </div>
-
-        {live && match.history.length > 0 && (
-          <div className="mt-2 flex gap-0.5">
-            {[-3, -2, -1, 0, 1, 2, 3].map((pos) => (
-              <div
-                key={pos}
-                className="flex-1 h-2"
-                style={{
-                  backgroundColor:
-                    match.position === pos
-                      ? "var(--red)"
-                      : pos === 0
-                      ? "var(--line)"
-                      : "var(--paper-2)",
-                }}
-              />
-            ))}
-          </div>
-        )}
       </button>
     );
   }
@@ -138,7 +124,7 @@ export default function BracketView() {
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
           <span className="tape">
-            {doneCount}/{bracketMatches.length} Flipped
+            {doneCount}/{bracketMatches.length} Decided
           </span>
           <span className="eyebrow text-[#8a7550] hidden md:inline">
             First to push the cup 4 spaces takes the match

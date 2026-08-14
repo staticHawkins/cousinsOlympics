@@ -9,7 +9,7 @@ import TimerEntry from "@/components/events/TimerEntry";
 const EVENT_ID: EventId = "spatula-relay";
 
 export default function SpatulaRelay() {
-  const { players, results, events, setResult, markDNF, skipPlayer, finalizeEvent } =
+  const { players, results, events, setResult, adjustResult, markDNF, skipPlayer, finalizeEvent } =
     useOlympicsStore();
 
   const [penaltySeconds, setPenaltySeconds] = useState(5);
@@ -31,8 +31,7 @@ export default function SpatulaRelay() {
   }
 
   function handleAddPenalty(playerId: string) {
-    const current = getTime(playerId);
-    setResult(EVENT_ID, playerId, Math.round((current + penaltySeconds) * 10) / 10);
+    adjustResult(EVENT_ID, playerId, penaltySeconds);
   }
 
   const allEntered = activePlayers.every((p) => {
@@ -150,6 +149,7 @@ export default function SpatulaRelay() {
                   seconds={time}
                   disabled={isComplete}
                   onChange={(s) => setResult(EVENT_ID, player.id, s)}
+                  onAdjust={(d) => adjustResult(EVENT_ID, player.id, d)}
                 >
                   {!isComplete && (
                     <button

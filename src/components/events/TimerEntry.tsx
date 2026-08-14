@@ -7,6 +7,12 @@ interface TimerEntryProps {
   seconds: number;
   disabled?: boolean;
   onChange: (seconds: number) => void;
+  /**
+   * Apply a relative change. Provided by parents so the ± nudges resolve
+   * against live store state instead of the `seconds` this render captured —
+   * rapid taps would otherwise all read the same stale value.
+   */
+  onAdjust?: (delta: number) => void;
   /** Extra controls rendered under the timer (e.g. a penalty button). */
   children?: React.ReactNode;
 }
@@ -26,7 +32,13 @@ function format(ms: number): string {
  * they finish, and the time lands in the store — no typing. Manual entry
  * stays available behind the ✎ toggle for phone-stopwatch times and fixes.
  */
-export default function TimerEntry({ seconds, disabled, onChange, children }: TimerEntryProps) {
+export default function TimerEntry({
+  seconds,
+  disabled,
+  onChange,
+  onAdjust,
+  children,
+}: TimerEntryProps) {
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [manual, setManual] = useState(false);
@@ -62,6 +74,10 @@ export default function TimerEntry({ seconds, disabled, onChange, children }: Ti
   }
 
   function adjust(delta: number) {
+    if (onAdjust) {
+      onAdjust(delta);
+      return;
+    }
     onChange(Math.max(0, Math.round((seconds + delta) * 10) / 10));
   }
 

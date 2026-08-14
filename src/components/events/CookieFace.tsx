@@ -38,15 +38,20 @@ export default function CookieFace() {
     return players.find((p) => p.id === id);
   }
 
+  // A small roster can produce fewer than three heat winners — rank only the
+  // places that actually exist, or the event could never be finalized.
+  const podiumSize = Math.min(3, winnerPlayers.length);
+  const picks = [first, second, third].slice(0, podiumSize);
+
   function handleFinalize() {
-    if (!first || !second || !third) return;
-    setCookieFaceFinalPlacements(EVENT_ID, first, second, third);
+    if (!canFinalize) return;
+    setCookieFaceFinalPlacements(EVENT_ID, first, second || undefined, third || undefined);
     finalizeEvent(EVENT_ID);
     setFinalized(true);
   }
 
   const canFinalize =
-    first && second && third && first !== second && second !== third && first !== third;
+    picks.every(Boolean) && new Set(picks).size === podiumSize && podiumSize > 0;
 
   const heatsDone = eventHeats.filter((h) => h.completed).length;
 
@@ -90,7 +95,9 @@ export default function CookieFace() {
           { label: "🥇 1st Place", value: first, setter: setFirst },
           { label: "🥈 2nd Place", value: second, setter: setSecond },
           { label: "🥉 3rd Place", value: third, setter: setThird },
-        ].map(({ label, value, setter }) => (
+        ]
+          .slice(0, podiumSize)
+          .map(({ label, value, setter }) => (
           <div key={label} className="mb-3">
             <label className="eyebrow block text-[var(--ink)] mb-1">{label}</label>
             <select

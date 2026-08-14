@@ -31,6 +31,8 @@ export type EventResult = {
   placement?: number; // 1st, 2nd, 3rd, etc.
   points: number;
   status: ResultStatus;
+  /** Per-attempt breakdown for multi-attempt events. -1 = not yet scored. */
+  attempts?: number[];
 };
 
 export type Heat = {
@@ -38,20 +40,6 @@ export type Heat = {
   eventId: string;
   playerIds: string[];
   winnerId?: string;
-  completed: boolean;
-};
-
-export type CupFlipMatch = {
-  id: string;
-  round: number;
-  playerAId?: string;
-  playerBId?: string;
-  position: number; // -4=A wins, 0=center, +4=B wins
-  winnerId?: string;
-  history: Array<{
-    winnerId: string;
-    newPosition: number;
-  }>;
   completed: boolean;
 };
 

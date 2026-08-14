@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { FINAL_TASKS } from "@/lib/types";
 
-function formatElapsed(timestamp: number): string {
-  const secs = Math.floor((Date.now() - timestamp) / 1000);
+function formatElapsed(timestamp: number, now: number): string {
+  const secs = Math.max(0, Math.floor((now - timestamp) / 1000));
   const m = Math.floor(secs / 60);
   const s = secs % 60;
   return `${m}:${s.toString().padStart(2, "0")}`;
@@ -13,10 +14,19 @@ function formatElapsed(timestamp: number): string {
 
 export default function ChampionshipFinal() {
   const router = useRouter();
-  const { finalProgress, completeTask, declareChampion, getTop3, initFinal, phase } =
+  const { finalProgress, completeTask, uncompleteTask, declareChampion, getTop3, initFinal, phase } =
     useOlympicsStore();
 
   const top3 = getTop3();
+
+  // The "x ago" stamps are relative to right now, so they need a heartbeat.
+  // Without one they'd freeze at 0:00 — the tap that clears a task is the
+  // last render that label ever gets.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Pre-start: introduce the three finalists, then arm the gauntlet.
   if (finalProgress.length === 0 && phase !== "championship") {
@@ -84,7 +94,12 @@ export default function ChampionshipFinal() {
   }
 
   function handleTaskTap(playerId: string, taskId: string) {
-    if (isTaskDone(playerId, taskId)) return;
+    // Tapping a cleared task again undoes it, so a mis-tap during a live
+    // game doesn't strand the scoreboard.
+    if (isTaskDone(playerId, taskId)) {
+      uncompleteTask(playerId, taskId);
+      return;
+    }
     completeTask(playerId, taskId);
 
     // Check if this player just completed all tasks
@@ -92,7 +107,7 @@ export default function ChampionshipFinal() {
     if (!prog) return;
     const updatedDone = Object.values({
       ...prog.tasks,
-      [taskId]: { completed: true, timestamp: Date.now() },
+      [taskId]: { completed: true },
     }).filter((t) => t.completed).length;
     if (updatedDone === FINAL_TASKS.length) {
       declareChampion(playerId);
@@ -176,10 +191,10 @@ export default function ChampionshipFinal() {
                     <button
                       key={task.id}
                       onClick={() => handleTaskTap(player.id, task.id)}
-                      disabled={taskDone}
+                      title={taskDone ? "Tap to undo" : undefined}
                       className={`w-full min-h-12 md:min-h-20 p-2 md:p-3 text-left border-2 transition-all ${
                         taskDone
-                          ? "border-[var(--green)]"
+                          ? "border-[var(--green)] active:translate-x-0.5 active:translate-y-0.5"
                           : "border-[var(--ink)] active:translate-x-0.5 active:translate-y-0.5 hover:-translate-y-0.5"
                       }`}
                       style={
@@ -215,7 +230,7 @@ export default function ChampionshipFinal() {
                               className="tnum"
                               style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.6rem" }}
                             >
-                              {formatElapsed(ts)} ago
+                              {formatElapsed(ts, now)} ago
                             </div>
                           )}
                           {isNext && (
