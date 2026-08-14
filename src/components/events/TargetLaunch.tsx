@@ -124,7 +124,7 @@ export default function TargetLaunch() {
           return (
             <div key={player.id} className={`panel p-4 md:p-5 h-full ${isSkipped ? "opacity-60" : ""}`}>
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="display text-2xl text-[var(--ink)] truncate">{player.name}</span>
+                <span className="display text-2xl text-[var(--ink)] truncate flex-1 min-w-0">{player.name}</span>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {isSkipped ? (
                     <>

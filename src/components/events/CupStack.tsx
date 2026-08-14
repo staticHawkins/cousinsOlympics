@@ -3,6 +3,7 @@
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
 import EventShell, { RankRow } from "@/components/events/EventShell";
+import TimerEntry from "@/components/events/TimerEntry";
 
 const EVENT_ID: EventId = "cup-stack";
 
@@ -24,18 +25,6 @@ export default function CupStack() {
 
   function getStatus(playerId: string) {
     return getResult(playerId)?.status ?? "pending";
-  }
-
-  function handleTimeChange(playerId: string, value: string) {
-    const parsed = parseFloat(value);
-    if (isNaN(parsed) || parsed < 0) return;
-    setResult(EVENT_ID, playerId, Math.round(parsed * 10) / 10);
-  }
-
-  function handleAdjust(playerId: string, delta: number) {
-    const current = getTime(playerId);
-    const next = Math.max(0, Math.round((current + delta) * 10) / 10);
-    setResult(EVENT_ID, playerId, next);
   }
 
   const allEntered = activePlayers.every((p) => {
@@ -75,8 +64,9 @@ export default function CupStack() {
         <>
           <p className="eyebrow text-[var(--red)] mb-1.5">How it runs</p>
           <p>
-            One or two at a time. Type the stopwatch time, or nudge it with − / +. A collapse that
-            can&apos;t be recovered is a DNF.
+            One or two at a time. Tap Start when they go and Stop when the cups are down — the time
+            records itself. Use ✎ to type a time instead. A collapse that can&apos;t be recovered is
+            a DNF.
           </p>
         </>
       }
@@ -92,7 +82,7 @@ export default function CupStack() {
         ) : null
       }
     >
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {activePlayers.map((player) => {
           const status = getStatus(player.id);
           const time = getTime(player.id);
@@ -105,7 +95,7 @@ export default function CupStack() {
               className={`panel p-4 md:p-5 h-full ${isDNF || isSkipped ? "opacity-60" : ""}`}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="display text-2xl text-[var(--ink)] truncate">{player.name}</span>
+                <span className="display text-2xl text-[var(--ink)] truncate flex-1 min-w-0">{player.name}</span>
                 <div className="flex gap-1 flex-shrink-0">
                   {isDNF && (
                     <span className="eyebrow text-[var(--red)] border border-[var(--red)] px-2 py-1">
@@ -126,33 +116,11 @@ export default function CupStack() {
               </div>
 
               {!isDNF && !isSkipped && (
-                <div className="flex items-center gap-2 mt-2">
-                  <button
-                    onClick={() => handleAdjust(player.id, -0.1)}
-                    disabled={isComplete}
-                    className="w-11 h-11 border-2 border-[var(--ink)] bg-[#fffaf0] text-[var(--ink)] display text-2xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    value={time === 0 ? "" : time}
-                    onChange={(e) => handleTimeChange(player.id, e.target.value)}
-                    disabled={isComplete}
-                    placeholder="0.0"
-                    step="0.1"
-                    min="0"
-                    className="flex-1 min-w-0 min-h-11 border-2 border-[var(--ink)] px-3 text-center text-xl display tnum text-[var(--red)] bg-[#fffaf0] focus:outline-none"
-                  />
-                  <span className="eyebrow text-[#8a7550]">sec</span>
-                  <button
-                    onClick={() => handleAdjust(player.id, 0.1)}
-                    disabled={isComplete}
-                    className="w-11 h-11 border-2 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] display text-2xl flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5"
-                  >
-                    +
-                  </button>
-                </div>
+                <TimerEntry
+                  seconds={time}
+                  disabled={isComplete}
+                  onChange={(s) => setResult(EVENT_ID, player.id, s)}
+                />
               )}
 
               {!isComplete && (

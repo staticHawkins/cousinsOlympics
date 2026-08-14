@@ -154,7 +154,7 @@ export default function CookieFace() {
 
       {/* Heats */}
       {eventHeats.length > 0 && !finalized && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {eventHeats.map((heat, idx) => (
             <div key={heat.id} className="panel p-4 md:p-5 h-full">
               <div className="flex items-center justify-between mb-3">

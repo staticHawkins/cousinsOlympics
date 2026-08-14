@@ -3,6 +3,7 @@
 import { useOlympicsStore } from "@/store/useOlympicsStore";
 import { EventId } from "@/lib/types";
 import EventShell, { RankRow } from "@/components/events/EventShell";
+import CountdownTimer from "@/components/events/CountdownTimer";
 
 const EVENT_ID: EventId = "cotton-ball-scoop";
 
@@ -103,12 +104,13 @@ export default function CottonBallScoop() {
         </button>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {groups.map((groupIds, gi) => (
           <div key={gi} className="panel p-4 md:p-5 h-full">
             {eventHeats.length > 0 && (
               <p className="display text-2xl text-[var(--ink)] mb-3">Heat {gi + 1}</p>
             )}
+            {!isComplete && <CountdownTimer duration={60} label="60-second round" />}
             <div className="space-y-3">
               {groupIds.map((pid) => {
                 const player = players.find((p) => p.id === pid);
